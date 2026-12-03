@@ -1,0 +1,9 @@
+
+{
+  "name": "node_package",
+  "version": "0.0.1",
+  "dependencies": {
+    "express": "^5.0.0",
+    "mysql2": "^3.0.0"
+  }
+}

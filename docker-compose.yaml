@@ -1,0 +1,52 @@
+
+services:
+  nginx:
+    image: nginx:latest
+    container_name: server
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8000:80"
+    networks:
+      - rede_desafio
+    depends_on:
+      - node
+
+  db:
+    image: mysql:5.7
+    container_name: db
+    command: --innodb-use-native-aio=0
+    restart: always
+    volumes:
+      - ./mysql:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: db
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: user
+      MYSQL_PASSWORD: senha
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - rede_desafio
+
+  node:
+    image: node:22
+    container_name: node
+    working_dir: /usr/src/app
+    volumes:
+      - ./node:/usr/src/app
+      - /usr/src/app/node_modules
+    command: sh -c "npm install && node index.js"
+    networks:
+      - rede_desafio
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  rede_desafio:
+    driver: bridge

@@ -1,0 +1,11 @@
+# Dependências Node.js
+node_modules/
+
+# Dados do MySQL
+mysql/
+
+# Logs
+*.log
+
+# Variáveis de ambiente
+.env
