@@ -6,44 +6,55 @@ const nome = "Naldo";
 const app = express();
 const port = 3000;
 
-const connection = mysql.createConnection({
+const dbConfig = {
   host: 'db',
   user: 'user',
   password: 'senha',
   database: 'db',
   port: 3306
-});
+};
 
-connection.connect((error) => {
-  if (error) {
-    console.error('Erro ao conectar ao MySQL:', error);
-    return;
-  }
+let connection;
 
-  console.log('Conectado ao MySQL!');
+function connectWithRetry() {
+  connection = mysql.createConnection(dbConfig);
 
-  connection.query(`
-    CREATE TABLE IF NOT EXISTS people (
-      id INT AUTO_INCREMENT NOT NULL,
-      name VARCHAR(255) NOT NULL,
-      PRIMARY KEY (id)
-    )
-  `, (error) => {
+  connection.connect((error) => {
     if (error) {
-      console.error('Erro ao criar tabela:', error);
+      console.error('Erro ao conectar ao MySQL:', error.message);
+      console.log('Tentando novamente em 5 segundos...');
+
+      connection.destroy();
+
+      setTimeout(connectWithRetry, 5000);
       return;
     }
 
-    console.log('Tabela people pronta!');
+    console.log('Conectado ao MySQL!');
 
-    app.listen(port, () => {
-      console.log(`App iniciado na porta ${port}`);
+    connection.query(`
+      CREATE TABLE IF NOT EXISTS people (
+        id INT AUTO_INCREMENT NOT NULL,
+        name VARCHAR(255) NOT NULL,
+        PRIMARY KEY (id)
+      )
+    `, (error) => {
+      if (error) {
+        console.error('Erro ao criar tabela:', error);
+        connection.destroy();
+        return;
+      }
+
+      console.log('Tabela people pronta!');
+
+      app.listen(port, () => {
+        console.log(`App iniciado na porta ${port}`);
+      });
     });
   });
-});
+}
 
 app.get('/', (req, res) => {
-
   connection.query(
     'INSERT INTO people (name) VALUES (?)',
     [nome],
@@ -75,3 +86,5 @@ app.get('/', (req, res) => {
     }
   );
 });
+
+connectWithRetry();
